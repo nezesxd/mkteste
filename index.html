@@ -46,16 +46,19 @@
       <header class="topbar">
         <button id="menuBtn" class="menu-btn" aria-label="Abrir menu">☰</button>
         <div><p class="eyebrow" id="pageEyebrow">PAINEL ADMINISTRATIVO</p><h2 id="pageTitle">Visão geral</h2></div>
-        <button class="btn primary" id="newClientTop">＋ Novo cliente</button>
+        <div class="topbar-actions"><button class="btn primary" id="newClientTop">＋ Novo cliente</button></div>
       </header>
 
       <section id="dashboardPage" class="page">
         <div class="welcome"><div><p class="eyebrow">RESUMO DA OPERAÇÃO</p><h1>Seu controle financeiro.</h1><p class="muted">Acompanhe clientes, valores e datas de devolução.</p></div><div class="welcome-icon">↗</div></div>
+        <section class="internal-alert hidden" id="internalAlertPanel" role="status"><span class="internal-alert-icon">!</span><div><strong>Alerta interno: empréstimos em atraso</strong><p id="internalAlertText">Nenhum alerta crítico.</p></div></section>
+        <section class="notification-panel content-card" id="notificationPanel"><div class="section-heading"><div><h3>🔔 Notificações internas</h3><p id="notificationSummary">Avisos de devolução aparecem aqui enquanto você estiver no sistema.</p></div><span class="notification-count" id="notificationCount">0</span></div><div id="notificationList" class="notification-list"><p class="empty">Nenhum vencimento pendente.</p></div></section>
         <div class="stats-grid">
           <article class="stat-card"><div class="stat-top"><span>Clientes cadastrados</span><i>♙</i></div><strong id="statClients">0</strong><small>Pessoas registradas</small></article>
           <article class="stat-card"><div class="stat-top"><span>Total emprestado</span><i>↗</i></div><strong id="statPrincipal">R$ 0,00</strong><small>Capital disponibilizado</small></article>
           <article class="stat-card"><div class="stat-top"><span>Total previsto a receber</span><i>R$</i></div><strong id="statExpected">R$ 0,00</strong><small>Principal + juros totais</small></article>
           <article class="stat-card"><div class="stat-top"><span>Em atraso</span><i>!</i></div><strong id="statLate">0</strong><small>Empréstimos vencidos em aberto</small></article>
+          <article class="stat-card monthly-interest"><div class="stat-top"><span>Juros recebidos no mês</span><i>R$</i></div><input id="interestMonth" class="month-filter" type="month" aria-label="Mês para consultar juros recebidos"><strong id="statInterestReceived">R$ 0,00</strong><small>Somente empréstimos quitados no mês selecionado</small></article>
         </div>
         <div class="content-card">
           <div class="section-heading"><div><h3>Empréstimos recentes</h3><p>Últimas operações cadastradas</p></div><button class="text-btn" data-goto="loans">Ver todos →</button></div>
@@ -114,6 +117,7 @@
       <div class="calculation"><small>JUROS CALCULADOS</small><b id="calcInterest">R$ 0,00</b><small>TOTAL A RECEBER</small><strong id="calcTotal">R$ 0,00</strong></div>
       <label>Observações (opcional)<textarea id="loanNotes" rows="2" placeholder="Informações adicionais..."></textarea></label>
       <label class="check-label"><input id="loanPaid" type="checkbox"> Empréstimo já foi quitado</label>
+      <label id="paidDateWrap" class="paid-date-wrap hidden">Data em que recebeu o pagamento<input id="loanPaidDate" type="date"></label>
       <div class="modal-actions"><button type="button" class="btn secondary" data-close="loanDialog">Cancelar</button><button class="btn primary" type="submit" id="saveLoanBtn">Salvar empréstimo</button></div>
       <p id="loanError" class="error"></p>
     </form>
@@ -125,7 +129,10 @@
       <div id="detailContent"></div>
     </div>
   </dialog>
-  <div id="toast" class="toast"></div>
+  <dialog id="confirmDialog" class="modal confirm-modal">
+    <div class="modal-form"><div class="modal-head"><div><p class="eyebrow">CONFIRMAÇÃO</p><h2 id="confirmTitle">Confirmar ação</h2></div></div><p id="confirmMessage" class="confirm-message"></p><div class="modal-actions"><button type="button" class="btn secondary" id="confirmNo">Cancelar</button><button type="button" class="btn primary" id="confirmYes">Confirmar</button></div></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
