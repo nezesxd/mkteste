@@ -14,13 +14,36 @@ const today = () => new Date().toISOString().slice(0,10);
 let clients = [], loans = [], currentUser = null, faceUrl = "", rgUrl = "";
 const clientCol = collection(db,"clients"), loanCol = collection(db,"loans");
 
-function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
+let toastTimer;
+function toast(message,type="info"){const el=$("toast");el.textContent=message;el.className=`toast show ${type}`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3400)}
+function confirmInternal(message,title="Confirmar ação"){
+  return new Promise(resolve=>{
+    const dialog=$("confirmDialog");$("confirmTitle").textContent=title;$("confirmMessage").textContent=message;
+    const yes=$("confirmYes"), no=$("confirmNo");
+    const cleanup=()=>{yes.removeEventListener("click",accept);no.removeEventListener("click",cancel);dialog.removeEventListener("cancel",cancel)};
+    const accept=()=>{cleanup();dialog.close();resolve(true)};
+    const cancel=()=>{cleanup();dialog.close();resolve(false)};
+    yes.addEventListener("click",accept);no.addEventListener("click",cancel);dialog.addEventListener("cancel",cancel);dialog.showModal();
+  });
+}
 function calc(amount,rate){const interest=Number(amount||0)*Number(rate||0)/100;return {interest,total:Number(amount||0)+interest}}
 function statusOf(loan){if(loan.paid)return "paid";return loan.dueDate<today()?"late":"active"}
 function statusHTML(s){return `<span class="status ${s}">${s==="paid"?"Quitado":s==="late"?"Em atraso":"Em aberto"}</span>`}
 function safe(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function clientById(id){return clients.find(c=>c.id===id)}
 function loanPerson(loan){return clientById(loan.clientId)?.name||"Cliente removido"}
+function renderNotifications(){
+  const limit=new Date();limit.setDate(limit.getDate()+3);const limitISO=limit.toISOString().slice(0,10);
+  const pending=loans.filter(l=>!l.paid && l.dueDate && l.dueDate<=limitISO).sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||""));
+  const overdue=pending.filter(l=>l.dueDate<today());
+  const overdueTotal=overdue.reduce((sum,l)=>sum+calc(l.amount,l.rate).total,0);
+  $("notificationCount").textContent=pending.length;
+  $("notificationSummary").textContent=pending.length?`${pending.length} aviso(s): vencidos, vencendo hoje ou nos próximos 3 dias.`:"Nenhum vencimento próximo.";
+  $("notificationList").innerHTML=pending.length?pending.map(l=>{const state=l.dueDate<today()?"Vencido":l.dueDate===today()?"Vence hoje":"Vence em breve";const cls=l.dueDate<today()?"overdue":l.dueDate===today()?"due-today":"upcoming";return `<article class="notification-item ${cls}"><div class="notification-symbol">${l.dueDate<today()?"!":l.dueDate===today()?"◷":"•"}</div><div class="notification-copy"><b>${safe(loanPerson(l))}</b><span>${state} • ${dateBR(l.dueDate)}</span></div><strong>${brl(calc(l.amount,l.rate).total)}</strong></article>`}).join(""):'<p class="empty">Nenhum vencimento próximo.</p>';
+  const alertPanel=$("internalAlertPanel");
+  if(overdue.length){alertPanel.classList.remove("hidden");$("internalAlertText").textContent=`${overdue.length} empréstimo(s) em atraso. Total previsto a receber: ${brl(overdueTotal)}.`}
+  else{alertPanel.classList.add("hidden");$("internalAlertText").textContent="Nenhum alerta crítico."}
+}
 
 onAuthStateChanged(auth, async user=>{
   currentUser=user;
@@ -45,12 +68,19 @@ async function loadData(){
     renderAll();
   }catch(err){console.error(err);toast("Erro ao carregar dados. Verifique as regras do Firestore.");}
 }
-function renderAll(){renderDashboard();renderClients();renderLoans();renderDue();populateClientSelect()}
+function renderAll(){renderDashboard();renderClients();renderLoans();renderDue();renderNotifications();populateClientSelect()}
+$("interestMonth").value=today().slice(0,7);
+$("interestMonth").addEventListener("change",renderDashboard);
 function renderDashboard(){
   $("statClients").textContent=clients.length;
   $("statPrincipal").textContent=brl(loans.filter(l=>!l.paid).reduce((s,l)=>s+Number(l.amount||0),0));
   $("statExpected").textContent=brl(loans.filter(l=>!l.paid).reduce((s,l)=>s+calc(l.amount,l.rate).total,0));
   $("statLate").textContent=loans.filter(l=>statusOf(l)==="late").length;
+  const selectedMonth=$("interestMonth").value || today().slice(0,7);
+  const interestReceived=loans
+    .filter(l=>l.paid && typeof l.paidAt==="string" && l.paidAt.slice(0,7)===selectedMonth)
+    .reduce((sum,l)=>sum+calc(l.amount,l.rate).interest,0);
+  $("statInterestReceived").textContent=brl(interestReceived);
   const list=loans.slice(0,6);$("recentLoans").innerHTML=list.map(l=>`<tr><td><div class="person-cell">${safe(loanPerson(l))}</div></td><td>${brl(l.amount)}</td><td>${Number(l.rate||0)}%</td><td><b>${brl(calc(l.amount,l.rate).total)}</b></td><td>${dateBR(l.dueDate)}</td><td>${statusHTML(statusOf(l))}</td></tr>`).join("");
   $("recentEmpty").classList.toggle("hidden",list.length>0);
 }
@@ -121,16 +151,24 @@ function openLoan(l=null){
   $("loanForm").reset();$("loanError").textContent="";$("loanId").value=l?.id||"";populateClientSelect(l?.clientId||"");
   $("loanModalTitle").textContent=l?"Editar empréstimo":"Novo empréstimo";$("saveLoanBtn").textContent=l?"Salvar alterações":"Salvar empréstimo";
   $("loanAmount").value=l?.amount??"";$("loanRate").value=l?.rate??"";$("loanStart").value=l?.startDate||today();$("loanDue").value=l?.dueDate||"";$("loanNotes").value=l?.notes||"";$("loanPaid").checked=!!l?.paid;
+  $("loanPaidDate").value=l?.paidAt||today();$("paidDateWrap").classList.toggle("hidden",!$("loanPaid").checked);
   updateCalculation();$("loanDialog").showModal();
 }
 function updateCalculation(){const x=calc($("loanAmount").value,$("loanRate").value);$("calcInterest").textContent=brl(x.interest);$("calcTotal").textContent=brl(x.total)}
 $("loanAmount").oninput=updateCalculation;$("loanRate").oninput=updateCalculation;
+$("loanPaid").addEventListener("change",()=>{
+  $("paidDateWrap").classList.toggle("hidden",!$("loanPaid").checked);
+  if($("loanPaid").checked && !$("loanPaidDate").value)$("loanPaidDate").value=today();
+});
 $("loanForm").onsubmit=async e=>{
   e.preventDefault();$("loanError").textContent="";
   const amount=Number($("loanAmount").value),rate=Number($("loanRate").value),startDate=$("loanStart").value,dueDate=$("loanDue").value;
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(rate)||rate<0){$("loanError").textContent="Informe valores válidos.";return}
   if(dueDate<startDate){$("loanError").textContent="A data de devolução não pode ser anterior à data do saque.";return}
-  const payload={clientId:$("loanClient").value,amount,rate,startDate,dueDate,notes:$("loanNotes").value.trim(),paid:$("loanPaid").checked,updatedAt:serverTimestamp()};
+  const paid=$("loanPaid").checked;
+  const paidAt=paid?($("loanPaidDate").value||today()):null;
+  if(paid && paidAt<startDate){$("loanError").textContent="A data do recebimento não pode ser anterior à data do saque.";return}
+  const payload={clientId:$("loanClient").value,amount,rate,startDate,dueDate,notes:$("loanNotes").value.trim(),paid,paidAt,updatedAt:serverTimestamp()};
   if(!payload.clientId){$("loanError").textContent="Selecione um cliente.";return}
   $("saveLoanBtn").disabled=true;
   try{const id=$("loanId").value;if(id)await updateDoc(doc(db,"loans",id),payload);else await addDoc(loanCol,{...payload,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("loanDialog").close();await loadData();toast(id?"Empréstimo atualizado.":"Empréstimo cadastrado.");}
@@ -142,8 +180,8 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.editClient){const c=clientById(t.dataset.editClient);if(c)openClient(c)}
   if(t.dataset.editLoan){const l=loans.find(x=>x.id===t.dataset.editLoan);if(l)openLoan(l)}
-  if(t.dataset.deleteLoan){const l=loans.find(x=>x.id===t.dataset.deleteLoan);if(l&&confirm(`Excluir o empréstimo de ${loanPerson(l)}? Essa ação não pode ser desfeita.`)){try{await deleteDoc(doc(db,"loans",l.id));await loadData();toast("Empréstimo excluído.")}catch{toast("Erro ao excluir empréstimo.")}}}
-  if(t.dataset.deleteClient){const c=clientById(t.dataset.deleteClient);if(!c)return;const has=loans.some(l=>l.clientId===c.id);if(has){alert("Este cliente possui empréstimos vinculados. Exclua ou transfira os empréstimos antes de excluir o cadastro.");return}if(confirm(`Excluir o cadastro de ${c.name}?`)){try{await deleteDoc(doc(db,"clients",c.id));await loadData();toast("Cliente excluído.")}catch{toast("Erro ao excluir cliente.")}}}
+  if(t.dataset.deleteLoan){const l=loans.find(x=>x.id===t.dataset.deleteLoan);if(l&&await confirmInternal(`Excluir o empréstimo de ${loanPerson(l)}? Essa ação não pode ser desfeita.`,"Excluir empréstimo?")){try{await deleteDoc(doc(db,"loans",l.id));await loadData();toast("Empréstimo excluído.")}catch{toast("Erro ao excluir empréstimo.")}}}
+  if(t.dataset.deleteClient){const c=clientById(t.dataset.deleteClient);if(!c)return;const has=loans.some(l=>l.clientId===c.id);if(has){toast("Este cliente possui empréstimos vinculados. Exclua ou transfira os empréstimos antes de excluir o cadastro.","warning");return}if(await confirmInternal(`Excluir o cadastro de ${c.name}?`,"Excluir cliente?")){try{await deleteDoc(doc(db,"clients",c.id));await loadData();toast("Cliente excluído.")}catch{toast("Erro ao excluir cliente.")}}}
   if(t.dataset.detail){const c=clientById(t.dataset.detail);if(c)showDetails(c)}
 });
 function showDetails(c){
