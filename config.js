@@ -17,4 +17,3 @@ export const IMGBB_API_KEY = "78e16a7e34620def81a57b5da1119ee6";
 // Se deixar vazio, o app aceita qualquer conta autenticada (não recomendado).
 export const ADMIN_EMAIL = "viniciusmenezes200415@gmail.com";
 
-
