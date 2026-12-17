@@ -272,3 +272,24 @@ td{color:#d0c8b9;border-bottom-color:rgba(255,255,255,.055)}
   .form-grid{grid-template-columns:1fr}
   .modal-actions{gap:7px}
 }
+
+
+/* Indicador mensal de juros recebidos */
+.monthly-interest{border-color:rgba(225,188,102,.42);background:linear-gradient(145deg,rgba(69,53,25,.58),rgba(22,23,23,.9));}
+.month-filter{display:block;width:100%;max-width:170px;margin:8px 0 2px;padding:7px 9px;border-radius:8px;color:#f1d28b;background:rgba(0,0,0,.25);border:1px solid rgba(214,173,85,.3);font:600 11px "DM Sans",sans-serif;color-scheme:dark;}
+.month-filter:focus{outline:2px solid rgba(214,173,85,.25);border-color:#d6ad55}
+.paid-date-wrap{display:block}.paid-date-wrap.hidden{display:none}
+@media(max-width:760px){.monthly-interest{grid-column:span 2}.month-filter{max-width:100%;font-size:12px;padding:9px}}
+
+
+/* Central de alertas e ativação de notificações */
+.topbar-actions{display:flex;align-items:center;gap:9px}.notification-panel{margin:0 0 20px;padding:19px 21px}.notification-panel .section-heading{margin-bottom:10px}.notification-count{min-width:28px;height:28px;padding:0 8px;display:grid;place-items:center;border-radius:30px;background:rgba(214,173,85,.16);border:1px solid rgba(214,173,85,.3);color:#f1d28b;font-weight:800;font-size:11px}.notification-list{display:grid;gap:8px}.notification-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid rgba(214,173,85,.17);border-radius:12px;background:rgba(255,255,255,.025)}.notification-item.overdue{border-color:rgba(240,120,120,.3);background:rgba(240,120,120,.045)}.notification-symbol{width:31px;height:31px;flex:0 0 31px;display:grid;place-items:center;border-radius:9px;background:rgba(214,173,85,.15);color:#f1d28b;font-weight:900}.overdue .notification-symbol{background:rgba(240,120,120,.14);color:#ff9999}.notification-copy{display:grid;gap:3px;min-width:0;flex:1}.notification-copy b{font-size:12px;color:#f3ead8;overflow-wrap:anywhere}.notification-copy span{font-size:10px;color:#a99f8d}.notification-item>strong{font-size:13px;color:#f1d28b;white-space:nowrap}.notification-panel .empty{padding:15px}.topbar-actions .btn{font-size:11px}
+@media(max-width:760px){.topbar-actions{gap:6px}.topbar-actions .btn{font-size:9px;padding:9px 8px}.notification-panel{padding:14px 12px;margin-bottom:13px}.notification-item{gap:8px;padding:10px 8px}.notification-item>strong{font-size:11px}.notification-copy b{font-size:11px}.notification-copy span{font-size:9px}}
+
+/* Alertas internos e confirmações sem pop-ups nativos do navegador */
+.internal-alert{display:flex;align-items:center;gap:13px;margin:0 0 16px;padding:15px 18px;border-radius:13px;border:1px solid rgba(235,105,105,.35);background:linear-gradient(110deg,rgba(130,35,35,.22),rgba(255,255,255,.025));color:#ffe1d9}
+.internal-alert-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:rgba(230,85,85,.18);color:#ff9999;font-weight:900;font-size:18px}
+.internal-alert strong{font-size:12px}.internal-alert p{margin:4px 0 0;color:#d8b7ad;font-size:11px}
+.notification-item.upcoming{border-color:rgba(100,160,230,.24);background:rgba(100,160,230,.045)}.upcoming .notification-symbol{background:rgba(100,160,230,.14);color:#9dc7ff}
+.confirm-modal{max-width:440px}.confirm-message{font-size:13px;line-height:1.6;color:var(--muted)}
+.toast.warning{background:linear-gradient(135deg,#f0c878,#b9822b);color:#211807}.toast.error{background:#8c3030;color:#fff}
